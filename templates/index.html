@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breast Cancer Prediction | Logistic Regression</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--panel2:#14243a;--line:#263b55;--text:#edf4ff;--muted:#9db0c8;--accent:#39d6b4;--accent2:#19a98e;--danger:#ff6b79}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#15334a 0,transparent 34%),var(--bg);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--text)}
+.wrap{max-width:1120px;margin:auto;padding:42px 22px 60px}.hero{margin-bottom:28px}.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px}.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:10px 0}.hero p{color:var(--muted);max-width:720px;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}.panel{background:linear-gradient(145deg,rgba(20,36,58,.98),rgba(13,26,44,.98));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 18px 50px #0003}.panel h2{font-size:18px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 20px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}.primary{background:var(--accent);color:#06251f}.secondary{background:#203650;color:var(--text);border:1px solid #35516e}.primary:hover{background:#62e6ca}.secondary:hover{background:#2a4563}
+.group{margin:20px 0}.group h3{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:8px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;color:#c6d5e8;font-size:12px;margin-bottom:5px}.field input{width:100%;padding:10px 11px;background:#091626;border:1px solid #304762;border-radius:9px;color:white;font:inherit;outline:none}.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #39d6b422}
+.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:22px}.status{color:var(--muted);font-size:13px}.result{display:none;margin-top:20px;padding:18px;border-radius:14px;background:#0a1928;border:1px solid var(--line)}.result.show{display:block}.result h3{margin:0 0 5px;font-size:23px}.result p{margin:4px 0;color:var(--muted)}.result.benign{border-color:#1f9b7f}.result.malignant{border-color:#c14d5a}.result.malignant h3{color:#ff8791}.result.benign h3{color:#5de0bd}
+.side{position:sticky;top:20px}.side p,.side li{font-size:13px;color:var(--muted)}.side ul{padding-left:18px}.pill{display:inline-block;background:#123b39;color:#70ebcf;border-radius:20px;padding:5px 10px;font-size:11px;font-weight:700}.foot{margin-top:22px;text-align:center;color:#8297b1;font-size:12px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.side{position:static}}@media(max-width:520px){.wrap{padding:28px 14px}.panel{padding:16px}.fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="eyebrow">Machine Learning · Logistic Regression</div>
+<h1>Breast Cancer Prediction</h1>
+<p>Enter the 30 numerical measurements from the Breast Cancer Wisconsin dataset. The trained model will estimate whether the sample is benign or malignant.</p>
+</header>
+<div class="layout">
+<section class="panel">
+<h2>Enter feature values</h2>
+<p class="sub">Features are grouped into mean, standard error, and worst measurements. All 30 values are required.</p>
+<div class="toolbar">
+<button class="secondary" type="button" id="sampleBtn">Load sample values</button>
+<button class="secondary" type="button" id="clearBtn">Clear form</button>
+</div>
+<form id="predictionForm">
+<div id="featureGroups"></div>
+<div class="actions">
+<button class="primary" type="submit" id="submitBtn">Run prediction</button>
+<span class="status" id="status">Ready for input</span>
+</div>
+</form>
+<div class="result" id="result" aria-live="polite">
+<h3 id="resultTitle"></h3><p id="resultConfidence"></p><p id="resultNote"></p>
+</div>
+</section>
+<aside class="panel side">
+<span class="pill">LIVE MODEL API</span>
+<h2 style="margin-top:14px">About this demo</h2>
+<p>This page sends your 30 values to the Flask API running on Render. The model uses a saved Logistic Regression estimator and StandardScaler.</p>
+<ul><li>30 numerical input features</li><li>Prediction: Benign or Malignant</li><li>Confidence: model probability for the predicted class</li></ul>
+<h2>API endpoint</h2>
+<p><strong>POST</strong> <code>/predict</code></p>
+<p>Send JSON in this format: <code>{"features":[30 numbers]}</code></p>
+<p><strong>Important:</strong> This is an educational machine-learning demonstration, not a medical diagnosis. Do not use it to make healthcare decisions.</p>
+</aside>
+</div>
+<div class="foot">Built with Python, Flask, NumPy and Scikit-learn · Educational use only</div>
+</main>
+<script>
+const names=['radius','texture','perimeter','area','smoothness','compactness','concavity','concave points','symmetry','fractal dimension'];
+const groups=[['Mean',names.map(n=>n+' mean')],['Standard error',names.map(n=>n+' error')],['Worst',names.map(n=>n+' worst')]];
+const root=document.getElementById('featureGroups');
+groups.forEach((g,gi)=>{const section=document.createElement('section');section.className='group';section.innerHTML='<h3>'+g[0]+'</h3><div class="fields"></div>';const grid=section.querySelector('.fields');g[1].forEach((name,i)=>{const index=gi*10+i;const wrap=document.createElement('div');wrap.className='field';const label=document.createElement('label');label.htmlFor='f'+index;label.textContent=(index+1)+'. '+name;const input=document.createElement('input');input.id='f'+index;input.type='number';input.step='any';input.required=true;input.placeholder='Enter '+name;input.autocomplete='off';wrap.append(label,input);grid.append(wrap)});root.append(section)});
+const sample=[17.99,10.38,122.8,1001,0.1184,0.2776,0.3001,0.1471,0.2419,0.07871,1.095,0.9053,8.589,153.4,0.006399,0.04904,0.05373,0.01587,0.03003,0.006193,25.38,17.33,184.6,2019,0.1622,0.6656,0.7119,0.2654,0.4601,0.1189];
+function setStatus(t){document.getElementById('status').textContent=t}
+document.getElementById('sampleBtn').addEventListener('click',()=>{sample.forEach((v,i)=>document.getElementById('f'+i).value=v);setStatus('Example values loaded')});
+document.getElementById('clearBtn').addEventListener('click',()=>{document.getElementById('predictionForm').reset();document.getElementById('result').className='result';setStatus('Form cleared')});
+document.getElementById('predictionForm').addEventListener('submit',async e=>{e.preventDefault();const values=sample.map((_,i)=>Number(document.getElementById('f'+i).value));if(values.some((v,i)=>!Number.isFinite(v)||document.getElementById('f'+i).value.trim()==='')){setStatus('Please enter all 30 valid numbers');return}const btn=document.getElementById('submitBtn');btn.disabled=true;btn.textContent='Predicting…';setStatus('Contacting model API…');try{const response=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({features:values})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Prediction request failed');const benign=data.class_name==='Benign';const box=document.getElementById('result');box.className='result show '+(benign?'benign':'malignant');document.getElementById('resultTitle').textContent='Prediction: '+data.class_name;document.getElementById('resultConfidence').textContent='Model confidence: '+(Number(data.confidence)*100).toFixed(2)+'%';document.getElementById('resultNote').textContent='This is a model output for educational demonstration only.';setStatus('Prediction completed')}catch(err){setStatus('Error: '+err.message)}finally{btn.disabled=false;btn.textContent='Run prediction'}});
+</script>
+</body>
+</html>
